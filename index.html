@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Earthquake Evacuation Simulator (Multi-Floor)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo-pulse"></div>
+        <h1>Evacuation <span class="accent-text">3D Multi-Floor Simulator</span></h1>
+      </div>
+      <div class="quake-indicator" id="quakeIndicator">
+        <span class="indicator-dot"></span>
+        <span class="indicator-text">Seismic Activity: Stable</span>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <!-- Sidebar Control Panel -->
+      <aside class="control-panel">
+        
+        <!-- Environment Indicator -->
+        <section class="control-group">
+          <h2>Structure Layout</h2>
+          <div class="structure-info">
+            <strong>3-Floor Office Building</strong>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; line-height: 1.4;">
+              Features 6 offices per upper floor, corridors, stepped staircases, and ground lobby exits.
+            </p>
+          </div>
+        </section>
+
+        <!-- Main Run Controls -->
+        <section class="control-group action-group">
+          <button id="startPauseBtn" class="btn btn-primary">Start Simulation</button>
+          <button id="resetBtn" class="btn btn-secondary">Reset</button>
+          
+          <div class="control-row">
+            <div class="speed-control">
+              <label for="speedSelect">Speed:</label>
+              <select id="speedSelect">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="2">2.0x</option>
+                <option value="4">4.0x</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- Camera Views -->
+        <section class="control-group">
+          <h2>Camera Presets</h2>
+          <div class="camera-grid">
+            <button id="view3D" class="btn btn-camera">3D Orbit</button>
+            <button id="viewSide" class="btn btn-camera">Sideways</button>
+            <button id="viewTop" class="btn btn-camera">Top Down</button>
+          </div>
+        </section>
+
+        <!-- Physics & Agent Parameters -->
+        <section class="control-group">
+          <h2>Agent Physics Configuration</h2>
+          <div class="slider-group">
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Agent Count</span>
+                <span id="agentCountVal">80</span>
+              </div>
+              <input type="range" id="agentCountSlider" min="10" max="150" value="80" step="5">
+            </div>
+            
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Max Velocity (m/s)</span>
+                <span id="maxVelVal">1.4</span>
+              </div>
+              <input type="range" id="maxVelSlider" min="0.8" max="3.0" value="1.4" step="0.1">
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Agent Radius (m)</span>
+                <span id="agentRadiusVal">0.3</span>
+              </div>
+              <input type="range" id="agentRadiusSlider" min="0.15" max="0.5" value="0.3" step="0.05">
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Social Repulsion (A_agent)</span>
+                <span id="socialRepVal">2.0</span>
+              </div>
+              <input type="range" id="socialRepSlider" min="0.5" max="5.0" value="2.0" step="0.2">
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Wall Repulsion (A_wall)</span>
+                <span id="wallRepVal">3.0</span>
+              </div>
+              <input type="range" id="wallRepSlider" min="1.0" max="8.0" value="3.0" step="0.5">
+            </div>
+          </div>
+        </section>
+
+        <!-- Earthquake Parameters -->
+        <section class="control-group earthquake-panel">
+          <h2>Earthquake Trigger</h2>
+          <div class="slider-group">
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Peak Acceleration (m/s²)</span>
+                <span id="quakePeakVal">3.0</span>
+              </div>
+              <input type="range" id="quakePeakSlider" min="0.5" max="8.0" value="3.0" step="0.5">
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Decay Coefficient</span>
+                <span id="quakeDecayVal">0.15</span>
+              </div>
+              <input type="range" id="quakeDecaySlider" min="0.02" max="0.50" value="0.15" step="0.01">
+            </div>
+
+            <div class="slider-item">
+              <div class="slider-label">
+                <span>Oscillation Frequency (Hz)</span>
+                <span id="quakeFreqVal">6.0</span>
+              </div>
+              <input type="range" id="quakeFreqSlider" min="2.0" max="12.0" value="6.0" step="0.5">
+            </div>
+          </div>
+          
+          <button id="triggerQuakeBtn" class="btn btn-danger">TRIGGER EARTHQUAKE</button>
+        </section>
+
+      </aside>
+
+      <!-- Main Visualizer Area -->
+      <main class="viewport-area">
+        <!-- 3D Canvas Container -->
+        <div id="viewport3d" class="viewport-canvas">
+          <!-- Loading overlay -->
+          <div class="loading-overlay" id="loadingOverlay">
+            <div class="spinner"></div>
+            <p>Initializing 3D Multi-Floor Scene...</p>
+          </div>
+
+          <!-- 3D Viewer HUD (Heads-Up Display) -->
+          <div class="hud-layer stats-hud" id="statsHud">
+            <div class="hud-item">
+              <span class="hud-title">Simulation Time</span>
+              <span class="hud-value" id="hudTime">0.0s</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-title">Saved (Evacuated)</span>
+              <span class="hud-value" id="hudEvacuated" style="color: var(--color-evacuated);">0 / 80</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-title">Avg Panic</span>
+              <span class="hud-value" id="hudAvgPanic" style="color: var(--color-panicked);">0%</span>
+            </div>
+            <div class="hud-item border-left-split">
+              <span class="hud-title">Floor 2 (Top)</span>
+              <span class="hud-value" id="hudFloor2">0</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-title">Floor 1 (Mid)</span>
+              <span class="hud-value" id="hudFloor1">0</span>
+            </div>
+            <div class="hud-item">
+              <span class="hud-title">Floor 0 (Gnd)</span>
+              <span class="hud-value" id="hudFloor0">0</span>
+            </div>
+          </div>
+
+          <!-- Mindset Legend -->
+          <div class="hud-layer legend-hud">
+            <h3>Mindsets</h3>
+            <div class="legend-item"><span class="legend-dot color-calm"></span>Calm / Strategic</div>
+            <div class="legend-item"><span class="legend-dot color-panicked"></span>Panicked / Stumble</div>
+            <div class="legend-item"><span class="legend-dot color-herd"></span>Herd Follower</div>
+            <div class="legend-item"><span class="legend-dot color-avoider"></span>Crowd Avoider</div>
+            <hr class="legend-hr">
+            <div class="legend-item"><span class="legend-dot color-evacuated"></span>Saved (Evacuated)</div>
+          </div>
+
+          <!-- Help Text Overlay -->
+          <div class="hud-layer instructions-hud">
+            <p>🖱️ Left Click + Drag: Rotate Camera | 🖱️ Right Click + Drag: Pan | 📜 Scroll: Zoom</p>
+          </div>
+        </div>
+
+        <!-- Dashboard Analytics Footer -->
+        <footer class="analytics-dashboard">
+          <div class="analytics-card card-chart">
+            <h3>Live Evacuation Curve</h3>
+            <div class="canvas-container">
+              <canvas id="evacChart"></canvas>
+            </div>
+          </div>
+
+          <div class="analytics-card card-chart">
+            <h3>Seismograph (Seismic Acceleration)</h3>
+            <div class="canvas-container">
+              <canvas id="seismoChart"></canvas>
+            </div>
+          </div>
+
+          <div class="analytics-card card-metrics">
+            <h3>Simulation Metrics</h3>
+            <div class="metrics-grid">
+              <div class="metric-block">
+                <span class="metric-label">Avg Evac Time</span>
+                <span class="metric-value" id="metricAvgTime">-</span>
+              </div>
+              <div class="metric-block">
+                <span class="metric-label">Max G-force</span>
+                <span class="metric-value" id="metricMaxShake">0.00g</span>
+              </div>
+              <div class="metric-block">
+                <span class="metric-label">Remaining Inside</span>
+                <span class="metric-value" id="metricTrappedCount">80</span>
+              </div>
+            </div>
+          </div>
+        </footer>
+
+      </main>
+    </div>
+
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
